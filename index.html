@@ -120,12 +120,48 @@
         margin-left: 10px;
         font-size: 14px;
       }
-      #loadnote {
+      #loadbox {
         grid-column: 1/-1;
         display: flex;
-        gap: 10px;
-        align-items: center;
+        flex-direction: column;
+        gap: 7px;
+        min-width: min(320px, 78vw);
+        margin-top: 4px;
+      }
+      #loadhead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
         font-size: 13px;
+      }
+      #loadnote {
+        color: #d6dfde;
+        letter-spacing: 0.09em;
+      }
+      #loadpct {
+        font:
+          600 13px/1 Bahnschrift,
+          monospace;
+        letter-spacing: 0.08em;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+      #loadtrack {
+        height: 3px;
+        width: 100%;
+        background: #ffffff26;
+        border-radius: 99px;
+        overflow: hidden;
+      }
+      #loadfill {
+        display: block;
+        height: 100%;
+        width: 0%;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #e7a75b, var(--accent) 70%, #fff2d4);
+        box-shadow: 0 0 12px #ffcf8788;
+        transition: width 0.22s ease-out;
       }
       #intro button {
         background: var(--bg);
@@ -136,22 +172,6 @@
         background: var(--accent);
         color: #172229;
         font-weight: 600;
-      }
-      #loadnote {
-        color: #c6d0cf;
-        letter-spacing: 0.1em;
-      }
-      #loadnote:before {
-        content: '';
-        width: 38px;
-        height: 2px;
-        background: var(--accent);
-        animation: pulse 1.3s infinite alternate;
-      }
-      @keyframes pulse {
-        to {
-          opacity: 0.1;
-        }
       }
       #hud {
         position: fixed;
@@ -350,8 +370,9 @@
       }
       @media (prefers-reduced-motion: reduce) {
         #flash.play,
-        #loadnote:before {
+        #loadfill {
           animation: none;
+          transition: none;
         }
       }
     </style>
@@ -395,7 +416,10 @@
         <div class="row" hidden>
           <button id="free" type="button" title="前四趟通过，第五趟停 12 秒，循环发车。随时按 T 切换年代">进站</button>
         </div>
-        <div id="loadnote">正在加载材质</div>
+        <div id="loadbox" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="loadhead"><span id="loadnote">正在初始化 2027 站台</span><span id="loadpct">0%</span></div>
+          <div id="loadtrack"><i id="loadfill"></i></div>
+        </div>
       </section>
     </div>
     <div id="error" hidden role="alert"></div>
