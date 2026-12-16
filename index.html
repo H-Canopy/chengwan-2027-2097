@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#12202a" />
+    <meta name="description" content="澄湾站 2027 ↔ 2097 · 可交互双年代实时车站：2027 年傍晚的城际列车，七十年后的断口与血树。" />
+    <meta property="og:title" content="澄湾站 · 停在 17:32" />
+    <meta property="og:description" content="双年代实时车站，第五趟 C2716 停靠时穿越 70 年。" />
+    <meta property="og:image" content="https://h-canopy.github.io/chengwan-2027-2097/og.jpg" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:," />
+    <title>澄湾站 · 停在 17:32</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body,
+      #view,
+      canvas {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: hidden;
+      }
+      body {
+        background: #101c22;
+        color: #f7f5eb;
+        font:
+          14px/1.5 'Microsoft YaHei',
+          'PingFang SC',
+          sans-serif;
+        user-select: none;
+        --accent: #ffcf87;
+        --bg: #0d1921d9;
+      }
+      canvas {
+        outline: none;
+        touch-action: none;
+        cursor: grab;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+        border: 0;
+        padding: 8px 12px;
+        background: transparent;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+        border-radius: 4px;
+      }
+      button:hover,
+      button:focus-visible {
+        background: #ffffff24;
+        outline: 1px solid #fffb;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.57;
+      }
+      #intro {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: end;
+        padding: 0 5vw 7vh;
+        z-index: 3;
+        background: linear-gradient(0deg, #081219ce, transparent 40%);
+      }
+      #intro section {
+        display: grid;
+        grid-template-columns: auto auto auto;
+        gap: 10px 18px;
+        align-items: center;
+        text-shadow: 0 2px 12px #0006;
+      }
+      .mark {
+        font:
+          600 14px/1.1 Bahnschrift,
+          Arial;
+        letter-spacing: 0.08em;
+        border: 2px solid currentColor;
+        padding: 5px 7px 3px;
+        border-radius: 7px;
+        color: var(--accent);
+        text-align: center;
+      }
+      .mark b {
+        display: block;
+        font-size: 21px;
+      }
+      h1 {
+        font-size: 33px;
+        line-height: 1.2;
+        margin: 0;
+        letter-spacing: 0.12em;
+      }
+      small {
+        display: block;
+        font:
+          12px/1.4 Bahnschrift,
+          monospace;
+        letter-spacing: 0.2em;
+        margin-top: 6px;
+      }
+      #intro .row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-left: 10px;
+        font-size: 14px;
+      }
+      #loadnote {
+        grid-column: 1/-1;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-size: 13px;
+      }
+      #intro button {
+        background: var(--bg);
+        padding: 12px 26px;
+        letter-spacing: 0.14em;
+      }
+      #intro #free {
+        background: var(--accent);
+        color: #172229;
+        font-weight: 600;
+      }
+      #loadnote {
+        color: #c6d0cf;
+        letter-spacing: 0.1em;
+      }
+      #loadnote:before {
+        content: '';
+        width: 38px;
+        height: 2px;
+        background: var(--accent);
+        animation: pulse 1.3s infinite alternate;
+      }
+      @keyframes pulse {
+        to {
+          opacity: 0.1;
+        }
+      }
+      #hud {
+        position: fixed;
+        top: 23px;
+        left: 26px;
+        text-shadow: 0 1px 9px #13232a;
+        pointer-events: none;
+      }
+      #year,
+      #time {
+        font:
+          500 25px/1 Bahnschrift,
+          monospace;
+        letter-spacing: 0.06em;
+      }
+      #time {
+        font-size: 16px;
+        margin-left: 12px;
+      }
+      #subtitle {
+        display: block;
+        margin: 6px 0;
+        font-size: 12px;
+        letter-spacing: 0.09em;
+      }
+      #progress {
+        height: 2px;
+        width: 156px;
+        background: #ffffff3b;
+      }
+      #progress i {
+        height: 100%;
+        background: var(--accent);
+        display: block;
+      }
+      #tools,
+      #actions,
+      #controls,
+      #hint {
+        background: var(--bg);
+        border: 1px solid #ffffff28;
+        box-shadow: 0 3px 22px #0001;
+        backdrop-filter: blur(12px);
+        border-radius: 6px;
+        font-size: 12px;
+        position: fixed;
+        display: flex;
+        align-items: center;
+        padding: 3px;
+        gap: 2px;
+      }
+      #tools {
+        right: 24px;
+        top: 22px;
+      }
+      #actions {
+        right: 24px;
+        bottom: 22px;
+      }
+      #switch {
+        color: var(--accent);
+      }
+      #controls {
+        left: 26px;
+        bottom: 22px;
+        padding: 11px 15px;
+        gap: 14px;
+        line-height: 1.9;
+        flex-direction: column;
+        align-items: flex-start;
+        max-width: calc(100vw - 52px);
+      }
+      #controls span {
+        display: block;
+      }
+      #jump {
+        display: flex;
+        gap: 3px;
+        flex-wrap: wrap;
+      }
+      #jump button {
+        background: #ffffff12;
+        font-size: 12px;
+        padding: 6px 8px;
+      }
+      #jump b {
+        margin-right: 7px;
+        color: var(--accent);
+      }
+      #hint {
+        left: 50%;
+        bottom: 20%;
+        transform: translateX(-50%);
+        padding: 9px 16px;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      #flash {
+        display: none;
+      }
+      #touch {
+        position: fixed;
+        bottom: 16px;
+        left: 14px;
+        display: none;
+        grid-template-columns: repeat(3, 43px);
+        gap: 4px;
+        touch-action: none;
+      }
+      #touch button {
+        padding: 8px;
+        background: var(--bg);
+        min-height: 40px;
+      }
+      #dot {
+        pointer-events: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        background: #fff9;
+        border-radius: 50%;
+        width: 3px;
+        height: 3px;
+      }
+      .after {
+        --accent: #ffb39d;
+      }
+      #error {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        background: #131d25;
+        padding: 26px;
+        z-index: 20;
+      }
+      body.clean :is(#hud, #tools, #actions, #controls, #dot, #hint) {
+        display: none;
+      }
+      @media (pointer: coarse) {
+        #lock,
+        #keyboard {
+          display: none !important;
+        }
+        #touch {
+          display: grid;
+        }
+        #tools button,
+        #actions button {
+          padding: 8px;
+        }
+        #controls {
+          bottom: 120px;
+          left: 13px;
+          max-width: calc(100vw - 26px);
+        }
+      }
+      @media (max-width: 760px) {
+        #tools {
+          top: 13px;
+          right: 12px;
+        }
+        #tools button {
+          font-size: 11px;
+          padding: 7px 6px;
+        }
+        #hud {
+          top: 15px;
+          left: 13px;
+        }
+        #year {
+          font-size: 20px;
+        }
+        #time {
+          display: block;
+          margin: 4px 0;
+        }
+        #progress {
+          width: 80px;
+        }
+        #subtitle,
+        #lock {
+          display: none;
+        }
+        #actions {
+          right: 12px;
+          bottom: 16px;
+        }
+        #controls {
+          left: 12px;
+          bottom: 123px;
+        }
+        #intro {
+          padding-bottom: 8vh;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #flash.play,
+        #loadnote:before {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="view"></div>
+    <div id="dot" hidden></div>
+    <div id="hud" hidden>
+      <span id="year">2027</span><span id="time">17:30:00</span><span id="subtitle">澄湾站 · 02 站台</span>
+      <div id="progress"><i></i></div>
+    </div>
+    <div id="tools" hidden>
+      <button id="quality" type="button">画质 高</button><button id="audio" type="button">声音 关</button
+      ><button id="lock" type="button">锁定视角</button><button id="reset" type="button">重来</button>
+    </div>
+    <div id="controls" hidden>
+      <span id="keyboard"
+        >WASD / 方向键 移动　 拖动 观察　 Shift 快走　 C 下蹲　 F 细看<br />R 重来　 Q 画质　 M 声音　 H
+        隐藏界面　 Esc 释放鼠标</span
+      >
+      <div id="jump"></div>
+    </div>
+    <div id="touch" hidden>
+      <span></span><button data-key="KeyW" aria-label="向前">▲</button><span></span
+      ><button data-key="KeyA" aria-label="向左">◀</button><button data-key="KeyS" aria-label="向后">▼</button
+      ><button data-key="KeyD" aria-label="向右">▶</button>
+    </div>
+    <div id="hint" hidden></div>
+    <div id="actions" hidden>
+      <button id="help">站位 / 操作</button><button id="switch" type="button" disabled>T　切换年代</button
+      ><button id="clock-control" type="button" hidden>E　触摸钟</button>
+    </div>
+    <div id="flash"></div>
+    <div id="intro">
+      <section>
+        <div class="mark">CW<b>07</b></div>
+        <div>
+          <h1>澄湾站</h1>
+          <small>CHENGWAN　/　17:32</small>
+        </div>
+        <div class="row" hidden>
+          <button id="free" type="button" title="前四趟通过，第五趟停 12 秒，循环发车。随时按 T 切换年代">进站</button>
+        </div>
+        <div id="loadnote">正在加载材质</div>
+      </section>
+    </div>
+    <div id="error" hidden role="alert"></div>
+    <script type="module">
+      import('./main.bundle.js').catch((e) => {
+        console.error(e);
+        let n = document.getElementById('error');
+        n.hidden = false;
+        n.textContent = '澄湾站未能启动。请启用 WebGL 2 和硬件加速。直接从磁盘打开时，请使用单文件版 HTML。';
+      });
+    </script>
+  </body>
+</html>
